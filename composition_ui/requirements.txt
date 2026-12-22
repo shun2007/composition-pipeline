@@ -1,0 +1,8 @@
+# 本地 UI 依赖。LLaMA-Factory 的 .venv 里基本都有，一般不用装。
+# 缺哪个装哪个：pip install -r requirements.txt
+# torch 必须是带 CUDA 的版本（LLaMA-Factory 环境里已是），不要用这个文件覆盖装 CPU 版 torch。
+transformers>=4.49,<5
+peft
+accelerate
+bitsandbytes
+pillow

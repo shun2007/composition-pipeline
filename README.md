@@ -1,0 +1,86 @@
+# Composition Pipeline — 构图专家串联系统
+
+照片构图点评串联系统：微调视觉模型（构图专家）先判断该不该裁、裁哪边、裁多少，Xiaomi Lens-0 再把判断落到像素上框出主体与保留区，最后代码校验框并裁切出图。
+
+**一句话：v7 是构图专家出主意，Lens-0 是手，负责框位。**
+
+## 系统架构
+
+```
+照片
+ └─ 阶段1  Qwen2.5-VL-3B-Instruct + composition_v7 LoRA adapter（判断）
+ │         → 长版建议：判定 fix / keep / trade + 裁切方向与比例
+ │           + 主体、保留/去除区域（长答案字段，供阶段2框取）
+ └─ 阶段2  Xiaomi Lens-0（官方版，grounding 框位）
+ │         → 主体框（绿）+ 保留区域框（红，尝试）
+ └─ 阶段3  代码校验（面积、边界、含主体中心）→ 裁切出图
+           校验不合格 / Lens 未返回保留框 → 规则裁切兜底（rule_fallback，结果中明示）
+```
+
+输出三件，互不混淆：
+
+- **裁切成品图**：干净无框，可直接使用/下载；
+- **annotated 预览图**：带主体绿框/保留红框，只用于看框位；
+- **result.json**：建议原文、解析结果、主体/保留框坐标、最终裁切框与来源（lens / rule_fallback）。
+
+两个模型串行加载、不同时占显存。
+
+## 目录
+
+- `composition_ui/` — 本地 v7 UI（Windows）：上传照片 → v7 建议 → 解析 → 规则画框/裁切。双击 `start.bat`，http://127.0.0.1:8080 。详见其 README。
+- `composition_ui_pipeline/` — 串联 UI：上传照片 → v7 建议 + Lens 主体/保留框预览 → 成品下载。双击 `start.bat`，http://127.0.0.1:8081 。含演示模式与中继模式，详见其 README。
+- `pipeline/pipeline.py` — 串联脚本（默认 composition_v7 → Lens-0 → 校验/兜底），双 venv 子进程隔离依赖，CLI 逐图运行。
+- `docs/` — 流水线方案与 Lens-0 串联执行步骤。
+
+## 验收记录（2026-12-22，ModelScope A10 24GB）
+
+两张测试图逐图跑通（EXIT=0）：
+
+| 图 | v7 判定 | Lens 主体框 | Lens 保留框 | 最终裁切 |
+|---|---|---|---|---|
+| 风景 | fix：顶部裁 15%、底部裁 10% | 准（中间偏下湖面） | 未返回 | 规则兜底裁切，不切主体 |
+| 特写花 | keep | 满幅（花心与花瓣） | 未返回 | 不裁，原样保留 |
+
+结论：串联链路成立——v7 判断方向/比例正确、Lens 主体框准、keep 不乱裁。已知短板：Lens 保留区域框是抽象目标，本次未返回，靠规则兜底完成裁切（结果正确且明示来源）；改进保留区查询/解析是下一步。
+
+## 本地运行条件
+
+- **只跑 v7（本地 UI）**：8GB 显存可跑，默认 4bit 量化。前置：CUDA 版 torch、transformers>=4.49,<5、peft、accelerate、pillow，4bit 另需 bitsandbytes。
+- **本地串联（v7 + Lens-0）**：Lens-0 官方 bf16 权重约 8.6–9.2GB，**12GB 以上显存才稳**；8GB 显存需量化（int8/int4）或 CPU 卸载一部分，理论可塞入但更慢、效果可能打折。把 Lens-0 下载到本地且显存支持时，本地 UI 即可一键串联。
+- **云端串联**：24GB GPU（如 ModelScope A10）串行加载两模型，无显存压力。
+
+### 中继限制（重要）
+
+魔搭 DSW 不是公开 API 服务器，其端口代理需要阿里云登录态，本地 UI 发请求带不了登录 cookie，**本地 UI 不能直连魔搭 DSW 中继**。串联页面要么开在 DSW 里用已登录浏览器打开，要么部署到自有公网 GPU 服务器。详见 `composition_ui_pipeline/README.md`。
+
+## 运行
+
+本地 v7 UI：
+
+1. 准备基座 Qwen2.5-VL-3B-Instruct（ModelScope/Hugging Face 官方渠道）与自己的 LoRA adapter，放到本机路径。
+2. `cd composition_ui && python app.py`（或 Windows 双击 `start.bat`）。
+3. 页面填基座/adapter 路径（默认 `~/.cache/modelscope/...` 与 `~/LLaMA-Factory/llamafactory_runs/composition_v7`），拖入照片点「开始点评」。无 adapter 可先用演示模式验证页面。
+
+串联脚本（云端/大显存本地）：
+
+```bash
+python pipeline/pipeline.py --image test.jpg \
+    --python-v6 /path/to/venv_v6/bin/python \
+    --python-lens /path/to/venv_lens/bin/python
+```
+
+路径参数 `--base / --adapter / --lens-model / --lens-repo / --out-dir` 均可覆盖默认值（adapter 默认 composition_v7）。Lens-0 权重与代码从官方渠道获取（ModelScope `SeerRay-Lab/Xiaomi-Lens-0`、GitHub `xiaomi-research/xiaomi-lens-0`），按其许可使用；Lens 模型本身未作任何更改（仅推理注意力实现可按硬件选 sdpa/FlashAttention）。环境搭建见 `docs/Lens0串联执行步骤.md`。
+
+## 仓库不包含（需自备）
+
+模型权重（基座/Lens-0）、LoRA adapter、训练/验证/held-out 数据集、测试照片、任何密钥——均不随仓库分发（见 `.gitignore`），使用者需从官方渠道自备。held-out 数据不得用于流水线调参。
+
+## 状态
+
+- v7（1091 条训练数据，QLoRA r32，eval_loss 2.0748）本地 UI 已跑通；特写满幅图正确判定 keep 不裁。
+- 2026-12-22 串联验收完成（见上表）：主体框准、规则兜底裁切正确；Lens 保留框未返回，为已知待改进项。
+- 本地一键串联取决于显卡：12GB+ 直接跑，8GB 待量化/卸载方案验证。
+
+## 许可
+
+代码许可待仓库所有者选定；基座模型、Lens-0 权重与代码各自遵循其官方许可。

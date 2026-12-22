@@ -1,0 +1,27 @@
+# model weights / adapters / datasets — never commit
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+models/
+llamafactory_runs/
+output/
+data/
+dataset/
+*heldout*
+*held-out*
+# outputs & caches
+pipeline_out/
+__pycache__/
+*.pyc
+.venv/
+venv*/
+*.zip
+*.part*
+# secrets / local config
+.env
+*.env
+*secret*
+*credential*
