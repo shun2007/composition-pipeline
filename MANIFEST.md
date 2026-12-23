@@ -1,11 +1,13 @@
 # MANIFEST — composition-pipeline GitHub 打包清单
 
-生成：2026-12-22（串联版更新：新增 composition_ui_pipeline 串联 UI，README 补架构/验收/显存/中继限制）。未上传 GitHub，待确认仓库名/可见性/许可。
+更新：2026-12-23（门面升级：README 首屏对比图 assets/demo.jpg、MIT LICENSE；Topics 在 GitHub 仓库设置里加，不在文件内）。仓库已公开：https://github.com/shun2007/composition-pipeline
 
 | 文件 | 字节 | SHA256 |
 |---|---:|---|
 | .gitignore | 309 | `9c3f86e96504e54f745eabf1324d7f74c2ab61523cef7f3fbeb5c2e935f823ac` |
-| README.md | 5465 | `e7af1ad75e288be79c8400d872f68a99550143547f16d159370983516b5adb34` |
+| LICENSE | 1065 | `7727157b605f66e85ad995b4c56bdba3e4c8bd870908a26254ddac500aacd62c` |
+| README.md | 5762 | `9a67e691a6b108e7474562ff4fc6a5fba1c6421f205abb851ef692f3e2f8e590` |
+| assets/demo.jpg | 177255 | `df0d52d0685f9da340b18425ea6854edd6983ed634526c6ff5875e90dcb0fb72` |
 | composition_ui/README.md | 2806 | `e4fa0361e54c4ddc458e36c9132f2110bb1a6b46ee79665bde7d66067fcfb67b` |
 | composition_ui/app.py | 23577 | `c7c8887c28ffa5f2b0da5547c49c9d10a9f6a0dfce6f9cb98c81f319ea88120c` |
 | composition_ui/core.py | 8173 | `04855bcb0f276cc60bfd15fa7d41ae919950d648167af249fcc5abb360c7d3f2` |
@@ -22,7 +24,6 @@
 
 ## 排除项（未打包）
 - 模型权重 / adapter（v3–v7 zip 及分片）
-- 数据集 JSON / 图片 / held-out
-- 测试照片
+- 数据集 JSON / held-out（assets/demo.jpg 为已验收测试图对比，非训练/held-out 数据）
 - 密钥/个人路径（已脱敏为 ~/ 与 %USERPROFILE%）
 - __pycache__ / 旧 zip
