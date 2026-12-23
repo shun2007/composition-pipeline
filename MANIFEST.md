@@ -1,6 +1,6 @@
 # MANIFEST — composition-pipeline GitHub 打包清单
 
-更新：2026-12-23（README 补多例拼图/三件套/方法图/News/引用/徽章；此前 GitHub Packages/Release、pip 软件包、MIT）。仓库已公开：https://github.com/shun2007/composition-pipeline
+更新：2026-12-23（README 增加 A/B/C 小对比评测指标表，合理率助手判定非盲评；此前多例拼图/三件套/方法图/News/引用/徽章、GitHub Packages/Release、pip 软件包、MIT）。仓库已公开：https://github.com/shun2007/composition-pipeline
 
 | 文件 | 字节 | SHA256 |
 |---|---:|---|
@@ -9,7 +9,7 @@
 | .gitignore | 354 | `2502dc2b4b84ff8fe0ff9f312afb67454e2b6275c758c1de87a453ac8d8fcd0c` |
 | Dockerfile | 793 | `e379bed2f6f90492dc2faf6632f8f2427c8cce3a0c71e1ca3516acb66786c343` |
 | LICENSE | 1065 | `7727157b605f66e85ad995b4c56bdba3e4c8bd870908a26254ddac500aacd62c` |
-| README.md | 9952 | `86f9828a5f99ca09fbd9a7c278b1bc15423643649e08ef35b8c799b2e6dff777` |
+| README.md | 12108 | `b9ab1645fb67893f8bfb034dec513c9cc37fda28bea4171cda237915c71a652c` |
 | assets/demo.jpg | 177255 | `df0d52d0685f9da340b18425ea6854edd6983ed634526c6ff5875e90dcb0fb72` |
 | assets/examples.jpg | 234661 | `9d95ad57d05db5aa93c99790ea60180a24c3eb91adf37a9f9111e22d0a716906` |
 | assets/method.png | 103576 | `183d2deb21da1d3ce2c2a8e0ce87835f36a604838159ae92f84dca252fe7af45` |
