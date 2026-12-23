@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "composition-pipeline"
+version = "0.1.0"
+description = "AI composition expert: fine-tuned Qwen2.5-VL judges fix/keep/trade, Xiaomi Lens-0 grounds the subject, code validates and crops. Local UI + full pipeline."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "shun2007" }]
+keywords = ["qwen2-vl", "vision-language-model", "image-cropping", "photo-composition", "visual-grounding", "computer-vision"]
+dependencies = ["pillow"]
+
+[project.optional-dependencies]
+# 推理依赖。torch 必须是带 CUDA 的版本，按显卡从 PyTorch 官网单独装，不要被这里覆盖成 CPU 版。
+inference = ["transformers>=4.49,<5", "peft", "accelerate", "bitsandbytes"]
+
+[project.scripts]
+composition-pipeline = "composition_pipeline.cli:main"
+composition-ui = "composition_pipeline.ui_app:main"
+
+[project.urls]
+Homepage = "https://github.com/shun2007/composition-pipeline"
+
+[tool.setuptools.packages.find]
+include = ["composition_pipeline*"]

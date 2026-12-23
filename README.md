@@ -29,6 +29,29 @@
 
 两个模型串行加载、不同时占显存。
 
+## 安装（pip 软件包）
+
+```bash
+# 从 GitHub 直接装
+pip install git+https://github.com/shun2007/composition-pipeline.git
+# 或克隆后本地装
+git clone https://github.com/shun2007/composition-pipeline.git
+cd composition-pipeline && pip install .
+# 推理依赖（transformers/peft/accelerate/bitsandbytes）；torch 须按显卡从 PyTorch 官网装 CUDA 版
+pip install ".[inference]"
+```
+
+装完三个命令：
+
+```bash
+composition-pipeline check    # 首次运行先跑：检查权重/adapter 是否就位，缺失打印官方下载说明
+composition-pipeline ui       # 本地 v7 UI，http://127.0.0.1:8080（等价 composition-ui）
+composition-pipeline pipeline --image test.jpg   # 串联脚本，参数见 pipeline --help
+composition-pipeline parse "建议从底部裁掉约五分之一"   # 无权重验证解析
+```
+
+**权重不随包分发**（基座约 7GB、Lens-0 约 8.7GB）：基座 `Qwen/Qwen2.5-VL-3B-Instruct` 与 Lens-0（ModelScope `SeerRay-Lab/Xiaomi-Lens-0`、代码 GitHub `xiaomi-research/xiaomi-lens-0`）从官方渠道自备；LoRA adapter 不在本包内，放本地后在页面填路径或设 `COMPOSITION_ADAPTER`（基座/Lens 路径同理 `COMPOSITION_BASE` / `COMPOSITION_LENS_MODEL`）。没有 adapter 可先用 UI 演示模式验证页面。只跑本地 UI 不需要 Lens-0。
+
 ## 目录
 
 - `composition_ui/` — 本地 v7 UI（Windows）：上传照片 → v7 建议 → 解析 → 规则画框/裁切。双击 `start.bat`，http://127.0.0.1:8080 。详见其 README。

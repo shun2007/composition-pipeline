@@ -25,3 +25,8 @@ venv*/
 *.env
 *secret*
 *credential*
+
+# python packaging
+dist/
+build/
+*.egg-info/
