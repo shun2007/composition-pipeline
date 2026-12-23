@@ -1,5 +1,9 @@
 # Composition Pipeline — 构图专家串联系统
 
+[![Release](https://img.shields.io/github/v/release/shun2007/composition-pipeline)](https://github.com/shun2007/composition-pipeline/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](pyproject.toml)
+
 照片构图点评串联系统：微调视觉模型（构图专家）先判断该不该裁、裁哪边、裁多少，Xiaomi Lens-0 再把判断落到像素上框出主体与保留区，最后代码校验框并裁切出图。
 
 **一句话：v7 是构图专家出主意，Lens-0 是手，负责框位。**
@@ -8,7 +12,23 @@
 
 *2026-12-22 串联验收两图：风景判定 fix（顶部裁 15%、底部裁 10%），特写花判定 keep 不裁。成品干净无框。*
 
+![六例拼图：原图→裁切成品](assets/examples.jpg)
+
+*六例（左原图、右成品）：风景/特写花为 v7+Lens-0 串联验收；人像/夜景/建筑/动物为模型判定记录（未跑串联，不标 Lens 框），裁切按记录比例重裁生成。keep 类不裁，原样保留。*
+
+![三件套：原图、annotated 主体框、成品](assets/triple.jpg)
+
+*三件套示例（风景，串联验收）：原图 → annotated（绿=Lens-0 主体框，红=裁切区）→ 成品无框。判定与框坐标见图下文字。*
+
+## News
+
+- 2026-12-23：发布 v0.1.0——pip 软件包、GitHub Release 安装包与容器镜像（GitHub Packages）；README 增加多例拼图、三件套与方法流程图。
+- 2026-12-22：仓库公开；v7+Lens-0 串联验收完成（风景 fix、特写花 keep）；本地 UI 与串联 UI 入仓。
+
 ## 系统架构
+
+![方法流程图](assets/method.png)
+
 
 ```
 照片
@@ -32,7 +52,9 @@
 ## 安装（pip 软件包）
 
 ```bash
-# 从 GitHub 直接装
+# 从 GitHub Release 下载 wheel 装（发布后可用，版本号按最新 Release 改）
+pip install https://github.com/shun2007/composition-pipeline/releases/download/v0.1.0/composition_pipeline-0.1.0-py3-none-any.whl
+# 或从 GitHub 直接装
 pip install git+https://github.com/shun2007/composition-pipeline.git
 # 或克隆后本地装
 git clone https://github.com/shun2007/composition-pipeline.git
@@ -40,6 +62,26 @@ cd composition-pipeline && pip install .
 # 推理依赖（transformers/peft/accelerate/bitsandbytes）；torch 须按显卡从 PyTorch 官网装 CUDA 版
 pip install ".[inference]"
 ```
+
+容器版（GitHub Packages，出现在仓库「Packages / 包裹」页）：
+
+```bash
+docker pull ghcr.io/shun2007/composition-pipeline:latest
+docker run --rm -p 8080:8080 ghcr.io/shun2007/composition-pipeline:latest
+# 浏览器打开 http://127.0.0.1:8080（镜像只含代码，权重/adapter/CUDA torch 不在内，见下）
+```
+
+> 说明：GitHub Packages 没有 PyPI 注册表，Python 包不能用 twine 发布到那里。
+> 所以 wheel/sdist 发到 GitHub Release 供下载安装，容器镜像发到 GitHub Packages（ghcr.io）。
+
+### 发布新版（维护者）
+
+1. 改 `pyproject.toml` 的 `version`（如 `0.2.0`），提交推送；
+2. 打同名标签并推送：`git tag v0.2.0 && git push origin v0.2.0`；
+   或在仓库 Actions 页手动运行 `Publish package`，填标签 `v0.2.0`；
+3. 工作流（`.github/workflows/publish.yml`）自动构建 wheel/sdist、冒烟测试、
+   创建 Release 附上安装包，并把容器镜像推到 `ghcr.io/shun2007/composition-pipeline`。
+   标签与 `pyproject.toml` 版本不一致时工作流会直接报错停下。
 
 装完三个命令：
 
@@ -100,13 +142,25 @@ python pipeline/pipeline.py --image test.jpg \
 
 ## 仓库不包含（需自备）
 
-模型权重（基座/Lens-0）、LoRA adapter、训练/验证/held-out 数据集、测试照片、任何密钥——均不随仓库分发（见 `.gitignore`），使用者需从官方渠道自备。held-out 数据不得用于流水线调参。
+模型权重（基座/Lens-0）、LoRA adapter、训练/验证/held-out 数据集、任何密钥——均不随仓库分发（见 `.gitignore`），使用者需从官方渠道自备。held-out 数据不得用于流水线调参。`assets/` 示例图为已验收测试图的对比拼图，非训练/held-out 数据。
 
 ## 状态
 
 - v7（1091 条训练数据，QLoRA r32，eval_loss 2.0748）本地 UI 已跑通；特写满幅图正确判定 keep 不裁。
 - 2026-12-22 串联验收完成（见上表）：主体框准、规则兜底裁切正确；Lens 保留框未返回，为已知待改进项。
 - 本地一键串联取决于显卡：12GB+ 直接跑，8GB 待量化/卸载方案验证。
+
+## 引用
+
+```bibtex
+@software{shun2007_composition_pipeline_2026,
+  author  = {shun2007},
+  title   = {Composition Pipeline: Judge-Grounder Photo Composition Cropping},
+  year    = {2026},
+  version = {0.1.0},
+  url     = {https://github.com/shun2007/composition-pipeline}
+}
+```
 
 ## 许可
 
