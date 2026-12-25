@@ -22,6 +22,7 @@
 
 ## News
 
+- 2026-12-25：公开 v7 adapter——GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 提供 8 个分卷（part00–part07），合并解压到 `output/composition_v7` 使用；训练数据不公开。
 - 2026-12-23：发布 v0.1.0——pip 软件包、GitHub Release 安装包与容器镜像（GitHub Packages）；README 增加多例拼图、三件套与方法流程图；A/B/C 小对比评测表定版入 README（合理率助手判定、非盲评）。
 - 2026-12-22：仓库公开；v7+Lens-0 串联验收完成（风景 fix、特写花 keep）；本地 UI 与串联 UI 入仓。
 
@@ -92,7 +93,13 @@ composition-pipeline pipeline --image test.jpg   # 串联脚本，参数见 pipe
 composition-pipeline parse "建议从底部裁掉约五分之一"   # 无权重验证解析
 ```
 
-**权重不随包分发**（基座约 7GB、Lens-0 约 8.7GB）：基座 `Qwen/Qwen2.5-VL-3B-Instruct` 与 Lens-0（ModelScope `SeerRay-Lab/Xiaomi-Lens-0`、代码 GitHub `xiaomi-research/xiaomi-lens-0`）从官方渠道自备；LoRA adapter 不在本包内，放本地后在页面填路径或设 `COMPOSITION_ADAPTER`（基座/Lens 路径同理 `COMPOSITION_BASE` / `COMPOSITION_LENS_MODEL`）。没有 adapter 可先用 UI 演示模式验证页面。只跑本地 UI 不需要 Lens-0。
+**权重不随包分发**（基座约 7GB、Lens-0 约 8.7GB）：基座 `Qwen/Qwen2.5-VL-3B-Instruct` 与 Lens-0（ModelScope `SeerRay-Lab/Xiaomi-Lens-0`、代码 GitHub `xiaomi-research/xiaomi-lens-0`）从官方渠道自备；v7 LoRA adapter 已公开在 GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7)（约 214MB，不含训练数据），拆为 8 个分卷 `composition_v7_adapter.zip.part00`–`part07`；全部下载到同一目录后合并解压到 `output/composition_v7`：
+
+```bash
+cat composition_v7_adapter.zip.part* > composition_v7_adapter.zip && unzip composition_v7_adapter.zip -d output/composition_v7
+```
+
+解压后在页面填 adapter 路径 `output/composition_v7`，或设 `COMPOSITION_ADAPTER=output/composition_v7`（基座/Lens 路径同理 `COMPOSITION_BASE` / `COMPOSITION_LENS_MODEL`）。没有 adapter 可先用 UI 演示模式验证页面。只跑本地 UI 不需要 Lens-0。
 
 ## 目录
 
@@ -145,9 +152,9 @@ composition-pipeline parse "建议从底部裁掉约五分之一"   # 无权重�
 
 本地 v7 UI：
 
-1. 准备基座 Qwen2.5-VL-3B-Instruct（ModelScope/Hugging Face 官方渠道）与自己的 LoRA adapter，放到本机路径。
+1. 准备基座 Qwen2.5-VL-3B-Instruct（ModelScope/Hugging Face 官方渠道）；v7 LoRA adapter 从 GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 下载 8 个分卷，合并解压到 `output/composition_v7`（命令见上）。
 2. `cd composition_ui && python app.py`（或 Windows 双击 `start.bat`）。
-3. 页面填基座/adapter 路径（默认 `~/.cache/modelscope/...` 与 `~/LLaMA-Factory/llamafactory_runs/composition_v7`），拖入照片点「开始点评」。无 adapter 可先用演示模式验证页面。
+3. 页面填基座/adapter 路径（默认 `~/.cache/modelscope/...` 与解压后的 `output/composition_v7`），拖入照片点「开始点评」。无 adapter 可先用演示模式验证页面。
 
 串联脚本（云端/大显存本地）：
 
@@ -161,7 +168,7 @@ python pipeline/pipeline.py --image test.jpg \
 
 ## 仓库不包含（需自备）
 
-模型权重（基座/Lens-0）、LoRA adapter、训练/验证/held-out 数据集、任何密钥——均不随仓库分发（见 `.gitignore`），使用者需从官方渠道自备。held-out 数据不得用于流水线调参。`assets/` 示例图为已验收测试图的对比拼图，非训练/held-out 数据。
+基座/Lens-0 权重与任何密钥不随仓库分发，使用者需从官方渠道自备；v7 LoRA adapter 通过 GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 分卷下载、合并解压到 `output/composition_v7` 使用。训练/验证/held-out 数据集不公开、不随仓库分发（见 `.gitignore`）。held-out 数据不得用于流水线调参。`assets/` 示例图为已验收测试图的对比拼图，非训练/held-out 数据。
 
 ## 状态
 
@@ -183,4 +190,4 @@ python pipeline/pipeline.py --image test.jpg \
 
 ## 许可
 
-本仓库代码采用 [MIT 许可](LICENSE)；基座模型、Lens-0 权重与代码各自遵循其官方许可。LoRA adapter 与数据集不在仓库内，不随代码许可分发。
+本仓库代码采用 [MIT 许可](LICENSE)；基座模型、Lens-0 权重与代码各自遵循其官方许可。v7 LoRA adapter 通过 GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 公开下载；数据集不公开。
