@@ -22,6 +22,7 @@
 
 ## News
 
+- 2026-12-25: Paper (final) - [PDF](https://github.com/shun2007/composition-pipeline/releases/download/paper-v1/composition-paper-final.pdf)
 - 2026-12-25：公开 v7 adapter——GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 提供 8 个分卷（part00–part07），合并解压到 `output/composition_v7` 使用；训练数据不公开。
 - 2026-12-23：发布 v0.1.0——pip 软件包、GitHub Release 安装包与容器镜像（GitHub Packages）；README 增加多例拼图、三件套与方法流程图；A/B/C 小对比评测表定版入 README（合理率助手判定、非盲评）。
 - 2026-12-22：仓库公开；v7+Lens-0 串联验收完成（风景 fix、特写花 keep）；本地 UI 与串联 UI 入仓。
