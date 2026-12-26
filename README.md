@@ -14,7 +14,7 @@
 
 ![六例拼图：原图→裁切成品](assets/examples.jpg)
 
-*六例（左原图、右成品）：风景/特写花为 v7+Lens-0 串联验收；人像/夜景/建筑/动物为模型判定记录（未跑串联，不标 Lens 框），裁切按记录比例重裁生成。keep 类不裁，原样保留。*
+*六例（左原图、右成品）：风景/特写花为 v7+Lens-0 串联验收；人像/夜景/建筑/动物为模型判定记录（未跑串联，不标标注框），裁切按记录比例重裁生成。keep 类不裁，原样保留。*
 
 ![三件套：原图、annotated 主体框、成品](assets/triple.jpg)
 
@@ -36,7 +36,7 @@
 照片
  └─ 阶段1  Qwen2.5-VL-3B-Instruct + composition_v7 LoRA adapter（判断）
  │         → 长版建议：判定 fix / keep / trade + 裁切方向与比例
- │           + 主体、保留/去除区域（长答案字段，供阶段2框取）
+ │           + 主体、保留/去除区域（长答案字段，供阶段2框定）
  └─ 阶段2  Xiaomi Lens-0（官方版，grounding 框位）
  │         → 主体框（绿）+ 保留区域框（红，尝试）
  └─ 阶段3  代码校验（面积、边界、含主体中心）→ 裁切出图
@@ -65,7 +65,7 @@ cd composition-pipeline && pip install .
 pip install ".[inference]"
 ```
 
-容器版（GitHub Packages，出现在仓库「Packages / 包裹」页）：
+容器版（GitHub Packages，出现在仓库「Packages」页）：
 
 ```bash
 docker pull ghcr.io/shun2007/composition-pipeline:latest
@@ -85,7 +85,7 @@ docker run --rm -p 8080:8080 ghcr.io/shun2007/composition-pipeline:latest
    创建 Release 附上安装包，并把容器镜像推到 `ghcr.io/shun2007/composition-pipeline`。
    标签与 `pyproject.toml` 版本不一致时工作流会直接报错停下。
 
-装完三个命令：
+装完四个命令：
 
 ```bash
 composition-pipeline check    # 首次运行先跑：检查权重/adapter 是否就位，缺失打印官方下载说明
