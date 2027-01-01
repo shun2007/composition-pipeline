@@ -4,9 +4,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-blue.svg)](pyproject.toml)
 
-照片构图点评串联系统：微调视觉模型（构图专家）先判断该不该裁、裁哪边、裁多少，Xiaomi Lens-0 再把判断落到像素上框出主体与保留区，最后代码校验框并裁切出图。
+照片构图点评串联系统（Judge-IR）：微调视觉模型（Judge，构图专家）先判断该不该裁、裁哪边、裁多少，并把判断写成结构化的 **Edit IR**；代码解析/校验 Edit IR 后，Xiaomi Lens-0 再按其中的主体/保留区落到像素上框位，最后代码校验框并裁切出图。Judge 的长版文字仍保留给人看，真正传给下游执行的是 Edit IR，不再靠执行端从散文里猜。
 
-**一句话：v7 是构图专家出主意，Lens-0 是手，负责框位。**
+**一句话：v7 Judge 出主意并写 Edit IR，解析器把关，Lens-0 是手，负责框位。**
 
 ![原图与裁切成品对比：风景 fix、特写花 keep](assets/demo.jpg)
 
@@ -22,33 +22,74 @@
 
 ## News
 
+- 2027-01-01：流程更新为 Judge-IR——Judge 判断落成 Edit IR（`edit-ir/1`），新增解析器 `composition_pipeline/edit_ir.py`（`parse_edit_ir` / `to_legacy`）；旧长版建议解析 `parse_suggestion` 原样保留作兜底，现有 UI/串联不破坏。不含数据集。
 - 2027-01-01: Paper v2 - merged + technical report PDFs in https://github.com/shun2007/composition-pipeline/releases/tag/paper-v2; paper-v1 unchanged.
 - 2026-12-25: Paper (final) - [PDF](https://github.com/shun2007/composition-pipeline/releases/download/paper-v1/composition-paper-final.pdf)
 - 2026-12-25：公开 v7 adapter——GitHub Release [adapter-v7](https://github.com/shun2007/composition-pipeline/releases/tag/adapter-v7) 提供 8 个分卷（part00–part07），合并解压到 `output/composition_v7` 使用；训练数据不公开。
 - 2026-12-23：发布 v0.1.0——pip 软件包、GitHub Release 安装包与容器镜像（GitHub Packages）；README 增加多例拼图、三件套与方法流程图；A/B/C 小对比评测表定版入 README（合理率助手判定、非盲评）。
 - 2026-12-22：仓库公开；v7+Lens-0 串联验收完成（风景 fix、特写花 keep）；本地 UI 与串联 UI 入仓。
 
-## 系统架构
+## 系统架构（Judge-IR / Edit IR）
 
 ![方法流程图](assets/method.png)
 
-
 ```
 照片
- └─ 阶段1  Qwen2.5-VL-3B-Instruct + composition_v7 LoRA adapter（判断）
- │         → 长版建议：判定 fix / keep / trade + 裁切方向与比例
- │           + 主体、保留/去除区域（长答案字段，供阶段2框定）
- └─ 阶段2  Xiaomi Lens-0（官方版，grounding 框位）
- │         → 主体框（绿）+ 保留区域框（红，尝试）
- └─ 阶段3  代码校验（面积、边界、含主体中心）→ 裁切出图
+ └─ 阶段1  Judge：Qwen2.5-VL-3B-Instruct + composition_v7 LoRA adapter（判断）
+ │         → 长版建议（给人看）+ Edit IR（给机器执行，edit-ir/1）
+ │           verdict fix / keep / trade + ops 裁切方向与比例
+ │           + subject 主体 + keep/remove 保留/去除区域 + reason
+ └─ 阶段2  Edit IR 解析/校验：composition_pipeline/edit_ir.py
+ │         parse_edit_ir() 校验版本/verdict/边/比例（单边 ≤45%），
+ │         非法即抛 EditIRError；to_legacy() 投影回旧解析 dict 形状
+ │         （verdict/crop_sides/crop_amounts/subject_phrase），下游零改动
+ └─ 阶段3  Xiaomi Lens-0（官方版，grounding 框位）
+ │         → 按 Edit IR 的 subject/keep 框主体框（绿）+ 保留区域框（红，尝试）
+ └─ 阶段4  代码校验（面积、边界、含主体中心）→ 按 Edit IR ops 裁切出图
            校验不合格 / Lens 未返回保留框 → 规则裁切兜底（rule_fallback，结果中明示）
+           Judge 未给 Edit IR / 解析失败 → 旧长版建议解析 parse_suggestion 兜底
 ```
+
+### Edit IR（`edit-ir/1`）
+
+Judge 在长版建议末尾附一个 `edit-ir` 代码块（或直接输出 JSON）；解析器也接受裸 JSON、dict，以及简写 `"crop": {"top": 0.15}`。`amount` 为该边比例（0.15 = 15%，`"15%"` / `15` 自动归一）：
+
+````markdown
+```edit-ir
+{
+  "version": "edit-ir/1",
+  "verdict": "fix",
+  "subject": "the woman in red",
+  "keep": ["woman in red", "sky"],
+  "remove": ["traffic cone"],
+  "ops": [
+    {"op": "crop", "side": "top", "amount": 0.15},
+    {"op": "crop", "side": "bottom", "amount": 0.10}
+  ],
+  "reason": "上下杂物，主体须完整保留"
+}
+```
+````
+
+```python
+from composition_pipeline import parse_edit_ir, to_legacy, EditIRError
+
+try:
+    ir = parse_edit_ir(judge_text)   # 校验 + 归一化，非法抛 EditIRError
+    legacy = to_legacy(ir)           # 与 core.parse_suggestion 同形状
+    # {"verdict": "fix", "crop_sides": ["top", "bottom"],
+    #  "crop_amounts": {"top": 0.15, "bottom": 0.1}, "subject_phrase": "the woman in red"}
+except EditIRError:
+    legacy = parse_suggestion(judge_text)  # 旧路径兜底，行为不变
+```
+
+约束：`keep` 不带裁切 ops；`fix`/`trade` 至少一条 crop op；同一边不重复；未知 verdict/op/边直接报错，不静默乱裁。解析器纯标准库、无 I/O。
 
 输出三件，互不混淆：
 
 - **裁切成品图**：干净无框，可直接使用/下载；
 - **annotated 预览图**：带主体绿框/保留红框，只用于看框位；
-- **result.json**：建议原文、解析结果、主体/保留框坐标、最终裁切框与来源（lens / rule_fallback）。
+- **result.json**：建议原文、Edit IR（解析后）与解析结果、主体/保留框坐标、最终裁切框与来源（lens / rule_fallback）。
 
 两个模型串行加载、不同时占显存。
 
@@ -105,6 +146,7 @@ cat composition_v7_adapter.zip.part* > composition_v7_adapter.zip && unzip compo
 
 ## 目录
 
+- `composition_pipeline/edit_ir.py` — Edit IR 解析器（Judge-IR 契约）：`parse_edit_ir` / `to_legacy` / `dump_edit_ir` / `EditIRError`，纯标准库。
 - `composition_ui/` — 本地 v7 UI（Windows）：上传照片 → v7 建议 → 解析 → 规则画框/裁切。双击 `start.bat`，http://127.0.0.1:8080 。详见其 README。
 - `composition_ui_pipeline/` — 串联 UI：上传照片 → v7 建议 + Lens 主体/保留框预览 → 成品下载。双击 `start.bat`，http://127.0.0.1:8081 。含演示模式与中继模式，详见其 README。
 - `pipeline/pipeline.py` — 串联脚本（默认 composition_v7 → Lens-0 → 校验/兜底），双 venv 子进程隔离依赖，CLI 逐图运行。
